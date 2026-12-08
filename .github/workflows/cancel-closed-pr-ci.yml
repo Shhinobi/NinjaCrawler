@@ -1,7 +1,7 @@
 name: cancel-closed-pr-ci
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - closed
 
@@ -16,6 +16,7 @@ concurrency:
 jobs:
   cancel:
     name: Cancel active CI runs
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: arc-k3s-light
     timeout-minutes: 5
 
