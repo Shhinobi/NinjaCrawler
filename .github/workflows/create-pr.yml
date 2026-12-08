@@ -34,7 +34,7 @@ on:
         required: false
         type: boolean
         default: false
-  pull_request_target:
+  pull_request:
     types:
       - labeled
 
@@ -53,7 +53,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (
-        github.event_name == 'pull_request_target' &&
+        github.event_name == 'pull_request' &&
         github.event.action == 'labeled' &&
         startsWith(github.event.label.name, 'pr-model/') &&
         github.event.pull_request.head.repo.full_name == github.repository
@@ -70,7 +70,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.base.ref || github.ref }}
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref || github.ref }}
 
       - name: Setup GitHub CLI
         uses: ./.github/actions/setup-gh
@@ -90,7 +90,7 @@ jobs:
           PR_CUSTOM_MODEL: ${{ github.event_name == 'workflow_dispatch' && inputs.custom_model || '' }}
           PR_HEAD_BRANCH: ${{ github.event_name == 'workflow_dispatch' && inputs.head_branch || github.event.pull_request.head.ref }}
           PR_MODEL_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.model || '' }}
-          PR_MODEL_LABEL: ${{ github.event_name == 'pull_request_target' && github.event.label.name || '' }}
+          PR_MODEL_LABEL: ${{ github.event_name == 'pull_request' && github.event.label.name || '' }}
           PR_VALIDATION_NOTES: ${{ github.event_name == 'workflow_dispatch' && inputs.validation_notes || '' }}
         run: node .github/scripts/build-pr-content.mjs
 
@@ -122,7 +122,7 @@ jobs:
           fi
 
       - name: Regenerate labeled pull request
-        if: ${{ github.event_name == 'pull_request_target' }}
+        if: ${{ github.event_name == 'pull_request' }}
         env:
           BODY_FILE: ${{ steps.content.outputs.body_file }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -132,7 +132,7 @@ jobs:
           gh pr edit "$PR_NUMBER" --title "$TITLE" --body-file "$BODY_FILE"
 
       - name: Remove model label after regeneration
-        if: ${{ github.event_name == 'pull_request_target' }}
+        if: ${{ github.event_name == 'pull_request' }}
         env:
           LABEL: ${{ github.event.label.name }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -141,7 +141,7 @@ jobs:
           gh pr edit "$PR_NUMBER" --remove-label "$LABEL"
 
       - name: Report label-triggered generation failure
-        if: ${{ failure() && github.event_name == 'pull_request_target' }}
+        if: ${{ failure() && github.event_name == 'pull_request' }}
         env:
           LABEL: ${{ github.event.label.name }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
